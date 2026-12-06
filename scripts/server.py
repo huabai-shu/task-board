@@ -27,7 +27,20 @@ from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent
 SKILL_DIR = BASE_DIR.parent
-INDEX_FILE = SKILL_DIR / "assets" / "index.html"
+
+def find_index_file() -> Path:
+    """兼容两种目录布局：skill 版 assets/index.html 与扁平版同级 index.html。"""
+    candidates = [
+        SKILL_DIR / "assets" / "index.html",
+        BASE_DIR / "assets" / "index.html",
+        BASE_DIR / "index.html",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[0]
+
+INDEX_FILE = find_index_file()
 DEFAULT_DATA_FILE = Path.home() / ".task-board" / "tasks.json"
 
 def fix_stdio() -> None:
