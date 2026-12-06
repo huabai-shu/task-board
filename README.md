@@ -11,22 +11,22 @@
 - 双视图：默认简洁视图，一键切详细视图（完整筛选、统计卡、备注）
 - 导出：CSV（UTF-8 BOM，Excel 直接打开）、Markdown、JSON
 - 本地服务只绑 `127.0.0.1`，数据落盘不联网
-- 可作为 WorkBuddy skill 使用：一句话就能把任务写进清单
+- 可作为 AI 助手 skill 使用：一句话就能把任务写进清单
 
 ## 快速开始
 
 ### 1. 安装
 
-把本目录放到 WorkBuddy 的用户级 skill 目录：
+把本目录放到 AI 助手的用户级 skill 目录（路径由所用工具决定）：
 
 ```bash
 # macOS / Linux
-mkdir -p ~/.workbuddy/skills
-cp -R task-board ~/.workbuddy/skills/
+mkdir -p <skills-dir>
+cp -R task-board <skills-dir>/
 
 # Windows（PowerShell）
-New-Item -ItemType Directory -Force "$HOME\.workbuddy\skills" | Out-Null
-Copy-Item -Recurse task-board "$HOME\.workbuddy\skills\"
+New-Item -ItemType Directory -Force "$HOME<skills-dir>" | Out-Null
+Copy-Item -Recurse task-board "$HOME<skills-dir>\"
 ```
 
 不作为 skill 用也没问题——直接双击 `assets/index.html` 即可，此时数据存在浏览器本地存储里。
@@ -49,9 +49,9 @@ python3 scripts/install.py --uninstall # 卸载
 
 | 系统 | 机制 | 配置文件位置 |
 |---|---|---|
-| macOS | LaunchAgent | `~/Library/LaunchAgents/com.workbuddy.taskboard.plist` |
-| Linux | systemd user | `~/.config/systemd/user/com.workbuddy.taskboard.service` |
-| Windows | 启动文件夹 VBS | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\com.workbuddy.taskboard.vbs` |
+| macOS | LaunchAgent | `~/Library/LaunchAgents/com.taskboard.plist` |
+| Linux | systemd user | `~/.config/systemd/user/com.taskboard.service` |
+| Windows | 启动文件夹 VBS | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\com.taskboard.vbs` |
 
 用 `--platform darwin` / `linux` / `win32` 可强制按指定平台生成配置，方便排查。
 
@@ -78,7 +78,7 @@ python3 scripts/task_cli.py export --format json
 
 排序规则：**周期任务永远排在一次性任务前面**，组内按 P0 → P1 → P2、再按开始日期。
 
-## 作为 WorkBuddy skill 使用
+## 作为 AI 助手 skill 使用
 
 装好后，在对话里直接说人话即可，不用手动填表：
 
@@ -94,7 +94,7 @@ skill 会从自然语言里提取字段，调用命令行写入，并回一条�
 
 ## 数据
 
-数据文件：`~/.workbuddy/task-board/tasks.json`（Windows 为 `%USERPROFILE%\.workbuddy\task-board\tasks.json`）。文件不存在时自动创建空白清单，不预置任何示例任务。
+数据文件：`~/.task-board/tasks.json`（Windows 为 `%USERPROFILE%\.task-board\tasks.json`）。文件不存在时自动创建空白清单，不预置任何示例任务。
 
 ```json
 {
@@ -132,7 +132,7 @@ skill 会从自然语言里提取字段，调用命令行写入，并回一条�
 
 ```
 task-board/
-├── SKILL.md              # WorkBuddy skill 说明
+├── SKILL.md              # AI 助手 skill 说明
 ├── README.md
 ├── LICENSE               # MIT
 ├── scripts/

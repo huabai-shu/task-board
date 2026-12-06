@@ -11,7 +11,8 @@ agent_created: true
 ## 环境约定
 
 - 命令示例中的 `python3`，在 Windows 上改为 `python`（或使用解释器的绝对路径）。
-- 数据文件统一放在用户主目录：`~/.workbuddy/task-board/tasks.json`；Windows 对应 `%USERPROFILE%\.workbuddy\task-board\tasks.json`。文件不存在时自动创建空白清单。
+- 命令中的 `scripts/...` 相对本 skill 根目录；执行前先切换到该目录（即 SKILL.md 所在目录）。
+- 数据文件统一放在用户主目录：`~/.task-board/tasks.json`；Windows 对应 `%USERPROFILE%\.task-board\tasks.json`。文件不存在时自动创建空白清单。
 - 时间按**系统本地时区**计算（自动跟随夏令时），周期任务的日 / 周 / 月以本地日历为准。
 
 ## 核心工作流
@@ -21,7 +22,7 @@ agent_created: true
 当用户说「加个任务」「帮我记一下」「记录一个任务」或给出任务描述时，**从用户话语中提取字段，直接调用 `scripts/task_cli.py add`**，不要反问、不要手写 JSON。
 
 ```bash
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py add \
+python3 scripts/task_cli.py add \
   --name "任务名称" \
   --priority P0 \
   --date YYYY-MM-DD \
@@ -48,17 +49,17 @@ python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py add \
 ### 2. 查看任务
 
 ```bash
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py list              # 人类可读
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py list --json       # 结构化，便于解析
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py list --recurring  # 只看周期任务
+python3 scripts/task_cli.py list              # 人类可读
+python3 scripts/task_cli.py list --json       # 结构化，便于解析
+python3 scripts/task_cli.py list --recurring  # 只看周期任务
 ```
 
 ### 3. 更新进度 / 标记完成
 
 ```bash
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py update T-YYYYMMDD-001 --progress 60
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py done T-YYYYMMDD-001
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py delete T-YYYYMMDD-001
+python3 scripts/task_cli.py update T-YYYYMMDD-001 --progress 60
+python3 scripts/task_cli.py done T-YYYYMMDD-001
+python3 scripts/task_cli.py delete T-YYYYMMDD-001
 ```
 
 用户未给任务 ID 时，先 `list --json` 按名称定位，再执行更新。删除操作需用户明确确认。
@@ -68,9 +69,9 @@ python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py delete T-YYYYMMDD-001
 ### 4. 导出给同事
 
 ```bash
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py export --format csv --output ~/Desktop/任务清单.csv
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py export --format md
-python3 ~/.workbuddy/skills/task-board/scripts/task_cli.py export --format json
+python3 scripts/task_cli.py export --format csv --output ~/Desktop/任务清单.csv
+python3 scripts/task_cli.py export --format md
+python3 scripts/task_cli.py export --format json
 ```
 
 CSV 带 UTF-8 BOM，Excel 直接打开不乱码。
@@ -78,7 +79,7 @@ CSV 带 UTF-8 BOM，Excel 直接打开不乱码。
 ### 5. 打开看板
 
 ```bash
-python3 ~/.workbuddy/skills/task-board/scripts/server.py
+python3 scripts/server.py
 ```
 
 服务监听 `127.0.0.1:8765`，自动打开系统默认浏览器。若服务已在运行，会直接打开页面而不重复启动。页面默认简洁视图，右上角可切详细视图。
@@ -86,22 +87,22 @@ python3 ~/.workbuddy/skills/task-board/scripts/server.py
 ### 6. 配置开机自启（自动识别 macOS / Linux / Windows）
 
 ```bash
-python3 ~/.workbuddy/skills/task-board/scripts/install.py             # 安装（按当前系统）
-python3 ~/.workbuddy/skills/task-board/scripts/install.py --print     # 预览将生成的配置，不写入
-python3 ~/.workbuddy/skills/task-board/scripts/install.py --uninstall # 卸载
-python3 ~/.workbuddy/skills/task-board/scripts/install.py --platform win32 --print  # 强制按某平台预览
+python3 scripts/install.py             # 安装（按当前系统）
+python3 scripts/install.py --print     # 预览将生成的配置，不写入
+python3 scripts/install.py --uninstall # 卸载
+python3 scripts/install.py --platform win32 --print  # 强制按某平台预览
 ```
 
 | 系统 | 机制 | 配置文件位置 |
 |---|---|---|
-| macOS | LaunchAgent | `~/Library/LaunchAgents/com.workbuddy.taskboard.plist` |
-| Linux | systemd user | `~/.config/systemd/user/com.workbuddy.taskboard.service` |
-| Windows | 启动文件夹 | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\com.workbuddy.taskboard.vbs` |
+| macOS | LaunchAgent | `~/Library/LaunchAgents/com.taskboard.plist` |
+| Linux | systemd user | `~/.config/systemd/user/com.taskboard.service` |
+| Windows | 启动文件夹 | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\com.taskboard.vbs` |
 
 安装后每次登录自动打开看板。立即生效命令：
 
-- macOS：`launchctl load ~/Library/LaunchAgents/com.workbuddy.taskboard.plist`
-- Linux：`systemctl --user daemon-reload && systemctl --user enable --now com.workbuddy.taskboard.service`
+- macOS：`launchctl load ~/Library/LaunchAgents/com.taskboard.plist`
+- Linux：`systemctl --user daemon-reload && systemctl --user enable --now com.taskboard.service`
 - Windows：安装时会用 `pythonw.exe` 立即启动一次，无控制台窗口
 
 Linux 若未检测到 `systemctl`，配置仍会写入并打印手动启用命令；若使用 `file://` 双击打开页面，数据存在浏览器本地，不依赖服务。

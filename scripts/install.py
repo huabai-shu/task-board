@@ -22,10 +22,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-LABEL = "com.workbuddy.taskboard"
+LABEL = "com.taskboard"
 SCRIPT_DIR = Path(__file__).resolve().parent
 SCRIPT = SCRIPT_DIR / "server.py"
-DATA_DIR = Path.home() / ".workbuddy" / "task-board"
+DATA_DIR = Path.home() / ".task-board"
 LOG = DATA_DIR / "server.log"
 
 PLATFORMS = {

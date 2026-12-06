@@ -2,7 +2,7 @@
 """
 任务看板命令行入口 —— 供 AI / 脚本结构化写入、查询、导出任务。
 
-直接读写 ~/.workbuddy/task-board/tasks.json，不依赖浏览器服务是否运行。
+直接读写 ~/.task-board/tasks.json，不依赖浏览器服务是否运行。
 所有命令默认输出人类可读文本，加 --json 输出机器可解析的 JSON。
 
 示例：

@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 BASE_DIR = Path(__file__).resolve().parent
 SKILL_DIR = BASE_DIR.parent
 INDEX_FILE = SKILL_DIR / "assets" / "index.html"
-DEFAULT_DATA_FILE = Path.home() / ".workbuddy" / "task-board" / "tasks.json"
+DEFAULT_DATA_FILE = Path.home() / ".task-board" / "tasks.json"
 
 def fix_stdio() -> None:
     """Windows 控制台默认 GBK，强制 UTF-8 避免中文与 emoji 输出报错。"""
