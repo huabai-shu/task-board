@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>任务看板 · Task Board</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --brand: #4f46e5;
+    --brand-soft: #eef2ff;
+    --p0: #dc2626; --p0-bg: #fee2e2;
+    --p1: #ea580c; --p1-bg: #ffedd5;
+    --p2: #ca8a04; --p2-bg: #fef9c3;
+    --ok: #16a34a; --ok-bg: #dcfce7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .app { max-width: 1280px; margin: 0 auto; padding: 26px 24px 60px; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 26px; font-weight: 750; letter-spacing: -0.4px; }
+  .subtitle { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+  .subtitle b { color: var(--text); font-weight: 600; }
+
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: #fff; color: var(--text); padding: 8px 14px;
+    border-radius: 8px; transition: .15s; white-space: nowrap;
+  }
+  button:hover { border-color: #c7cbd3; background: #fafbfc; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #4338ca; border-color: #4338ca; }
+  button.danger { color: #b91c1c; }
+  button.danger:hover { background: #fef2f2; border-color: #fca5a5; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  input, select {
+    font: inherit; color: var(--text); background: #fff;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 11px; outline: none; transition: .15s;
+  }
+  input:focus, select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--brand); cursor: pointer; }
+
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 22px 0 16px; }
+  .stat { background: var(--card); border-radius: 14px; padding: 17px 20px; box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .stat-value { margin-top: 6px; font-size: 28px; font-weight: 750; line-height: 1.1; letter-spacing: -0.5px; }
+  .stat-value.red { color: var(--p0); }
+  .stat-value.blue { color: var(--brand); }
+  .stat-value.green { color: var(--ok); }
+  .stat-bar { margin-top: 9px; height: 6px; border-radius: 4px; background: #eef0f3; overflow: hidden; }
+  .stat-bar > div { height: 100%; background: var(--brand); border-radius: 4px; transition: width .3s; }
+
+  /* ===== 简洁视图 ===== */
+  .mini-stats { display: none; gap: 20px; flex-wrap: wrap; margin: 16px 0 14px; padding: 10px 16px; background: var(--card); border-radius: 10px; font-size: 13px; color: #4b5563; box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+  .mini-stats b { color: var(--text); font-weight: 700; }
+  .badge-dot { display: none; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .badge-dot.P0 { background: var(--p0); }
+  .badge-dot.P1 { background: var(--p1); }
+  .badge-dot.P2 { background: var(--p2); }
+  body.compact .mini-stats { display: flex; }
+  body.compact .stats { display: none; }
+  body.compact .toolbar { padding: 9px 13px; }
+  body.compact .filter-advanced { display: none !important; }
+  body.compact .badge { display: none; }
+  body.compact .badge-dot { display: inline-block; }
+  body.compact th:nth-child(1), body.compact td.check { display: none; }
+  body.compact th:nth-child(4), body.compact td.date { display: none; }
+  body.compact .note { display: none; }
+  body.compact .rec-tag { margin-top: 3px; }
+  body.compact td { padding: 10px 15px; }
+  body.compact .ops button { opacity: .35; }
+  body.compact tbody tr:hover .ops button { opacity: 1; }
+
+  .toolbar {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    background: var(--card); border-radius: 12px; padding: 13px 15px; margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(16,24,40,.05);
+  }
+  .toolbar .spacer { flex: 1; }
+  .toolbar label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12.5px; }
+
+  .table-card { background: var(--card); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: #fafbfc; color: var(--muted); font-size: 11.5px; font-weight: 650;
+    letter-spacing: .5px; text-align: left; padding: 11px 15px; white-space: nowrap;
+  }
+  td { padding: 13px 15px; border-top: 1px solid var(--border); vertical-align: middle; }
+  tbody tr { transition: background .12s; cursor: pointer; }
+  tbody tr:hover { background: #fafbff; }
+  td.check { width: 42px; }
+  td.name { font-weight: 600; min-width: 210px; }
+  .note { margin-top: 3px; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+  td.deliverable { color: #4b5563; max-width: 300px; }
+  .date { font-variant-numeric: tabular-nums; color: #4b5563; white-space: nowrap; }
+  .date.today { color: var(--brand); font-weight: 700; }
+  .date.today::after { content: " 今天"; font-size: 10px; background: var(--brand-soft); padding: 1px 5px; border-radius: 4px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge.P0 { color: var(--p0); background: var(--p0-bg); }
+  .badge.P1 { color: var(--p1); background: var(--p1-bg); }
+  .badge.P2 { color: var(--p2); background: var(--p2-bg); }
+  .rec-tag { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; color: #7c3aed; background: #f3e8ff; }
+  .period-tag { font-size: 11px; color: #8b5cf6; margin-left: 5px; font-variant-numeric: tabular-nums; }
+  .hist-title { font-size: 12px; color: var(--muted); font-weight: 650; margin-bottom: 6px; }
+  .hist-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #f3f4f6; color: #4b5563; }
+
+  .prog { display: flex; align-items: center; gap: 8px; min-width: 140px; }
+  .track { width: 92px; height: 7px; background: #eef0f3; border-radius: 5px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 5px; transition: width .3s; }
+  .pct { font-size: 12px; color: var(--muted); width: 34px; font-variant-numeric: tabular-nums; }
+
+  .ops { display: flex; gap: 6px; }
+  .ops button { padding: 4px 9px; font-size: 12px; }
+
+  .empty { padding: 56px 20px; text-align: center; color: var(--muted); }
+  .empty .icon { font-size: 34px; margin-bottom: 10px; }
+
+  .modal { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .modal.show { display: flex; }
+  .dialog { background: #fff; border-radius: 16px; width: 100%; max-width: 540px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,.2); }
+  .dialog h2 { margin: 0 0 18px; font-size: 19px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .field input, .field select, .field textarea { width: 100%; }
+  .field textarea { resize: vertical; min-height: 56px; font-family: inherit; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+
+  #toast { position: fixed; right: 22px; bottom: 22px; background: #111827; color: #fff; padding: 11px 16px; border-radius: 9px; font-size: 13px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s; z-index: 99; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .table-card { overflow-x: auto; }
+    table { min-width: 900px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>📋 任务看板</h1>
+      <div class="subtitle" id="updatedAt">加载中…</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button id="btnView" title="切换简洁/详细视图">☀️ 简洁视图</button>
+      <button class="primary" id="btnAdd">＋ 新增任务</button>
+    </div>
+  </header>
+
+  <div class="mini-stats" id="miniStats"></div>
+  <section class="stats" id="stats"></section>
+
+  <section class="toolbar">
+    <input id="search" type="search" placeholder="🔍 搜索任务 / 交付物" style="width:210px">
+    <select id="filterPriority" class="filter-advanced">
+      <option value="">全部优先级</option>
+      <option value="P0">🔴 P0 紧急</option>
+      <option value="P1">🟠 P1 重要</option>
+      <option value="P2">🟡 P2 普通</option>
+    </select>
+    <select id="filterStatus" class="filter-advanced">
+      <option value="">全部状态</option>
+      <option value="todo">未开始</option>
+      <option value="doing">进行中</option>
+      <option value="done">已完成</option>
+    </select>
+    <select id="filterRecurring" class="filter-advanced">
+      <option value="">全部类型</option>
+      <option value="recurring">🔁 周期任务</option>
+      <option value="once">一次性任务</option>
+    </select>
+    <select id="sortBy" class="filter-advanced">
+      <option value="priority">按优先级</option>
+      <option value="date">按开始日期</option>
+      <option value="progress">按进度</option>
+    </select>
+    <span class="spacer"></span>
+    <label class="filter-advanced"><input type="checkbox" id="selectAll"> 全选</label>
+    <button id="btnExport" class="filter-advanced">📤 导出选中 CSV</button>
+    <button id="btnExportAll">导出全部</button>
+  </section>
+
+  <section class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>任务名称</th>
+          <th>优先级</th>
+          <th>开始日期</th>
+          <th>完成进度</th>
+          <th>交付物</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">
+      <div class="icon">🗂️</div>
+      <div>没有符合条件的任务，点右上角「新增任务」开始吧</div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal">
+  <div class="dialog">
+    <h2 id="modalTitle">新增任务</h2>
+    <div class="form-grid">
+      <div class="field full">
+        <label for="fName">任务名称 *</label>
+        <input id="fName" maxlength="120" placeholder="输入任务名称">
+      </div>
+      <div class="field">
+        <label for="fPriority">优先级</label>
+        <select id="fPriority">
+          <option value="P0">🔴 P0 紧急</option>
+          <option value="P1" selected>🟠 P1 重要</option>
+          <option value="P2">🟡 P2 普通</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fRecurrence">重复周期</label>
+        <select id="fRecurrence">
+          <option value="none">不重复（一次性）</option>
+          <option value="daily">每天</option>
+          <option value="weekly">每周</option>
+          <option value="monthly">每月</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fDate">开始日期</label>
+        <input id="fDate" type="date">
+      </div>
+      <div class="field">
+        <label for="fProgress">完成进度：<span id="progressLabel">0</span>%</label>
+        <input id="fProgress" type="range" min="0" max="100" step="5" value="0">
+      </div>
+      <div class="field full">
+        <label for="fDeliverable">交付物</label>
+        <input id="fDeliverable" maxlength="200" placeholder="输入交付物">
+      </div>
+      <div class="field full">
+        <label for="fNote">备注</label>
+        <textarea id="fNote" maxlength="500" placeholder="可选，补充说明"></textarea>
+      </div>
+    </div>
+    <div id="historyBox" style="display:none;margin-top:16px;padding:12px 14px;background:#fafbfc;border-radius:10px"></div>
+    <div class="dialog-actions">
+      <button id="btnCancel">取消</button>
+      <button class="primary" id="btnSaveTask">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '/api/tasks';
+const IS_FILE = location.protocol === 'file:';
+const LS_KEY = 'task-board-data-v1';
+const REC_LABEL = { daily:'每天', weekly:'每周', monthly:'每月' };
+const DEFAULT_TASKS = [];
+const state = { tasks: [], updatedAt: '', selected: new Set(), editingId: null };
+
+const $ = (id) => document.getElementById(id);
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function localPeriod(rec) {
+  const d = new Date();
+  const ymd = (x) => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  if (rec === 'daily') return { key: ymd(d), start: ymd(d) };
+  if (rec === 'weekly') {
+    const s = new Date(d);
+    const wd = s.getDay() || 7;
+    s.setDate(s.getDate() - wd + 1);
+    return { key: ymd(s), start: ymd(s) };
+  }
+  if (rec === 'monthly') {
+    const start = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;
+    return { key: start.slice(0,7), start };
+  }
+  return { key:'', start:'' };
+}
+
+function rollLocal(tasks) {
+  let changed = false;
+  for (const t of tasks) {
+    const rec = t.recurrence;
+    if (!rec || rec === 'none') continue;
+    const p = localPeriod(rec);
+    if (!p.key) continue;
+    if (!t.period) { t.period = p.key; changed = true; }
+    else if (t.period !== p.key) {
+      t.history = t.history || [];
+      t.history.push({ period: t.period, progress: Number(t.progress)||0, rolled_at: new Date().toISOString() });
+      t.history = t.history.slice(-20);
+      t.progress = 0;
+      t.period = p.key;
+      t.start_date = p.start;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function statusOf(t) {
+  const p = Number(t.progress) || 0;
+  return p >= 100 ? 'done' : p > 0 ? 'doing' : 'todo';
+}
+
+function progColor(p) {
+  if (p >= 100) return '#16a34a';
+  if (p >= 70) return '#2563eb';
+  if (p >= 40) return '#f59e0b';
+  return '#dc2626';
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function setUpdatedAt() {
+  const mode = IS_FILE ? ' · 浏览器本地模式' : '';
+  $('updatedAt').innerHTML = `最后更新：<b>${esc(state.updatedAt.replace('T',' '))}</b> · 共 ${state.tasks.length} 项任务${mode}`;
+}
+
+async function load() {
+  try {
+    if (IS_FILE) {
+      // 双击打开（file://）：数据存浏览器 localStorage
+      const raw = localStorage.getItem(LS_KEY);
+      const data = raw ? JSON.parse(raw) : { updated_at: new Date().toISOString(), tasks: DEFAULT_TASKS };
+      state.tasks = data.tasks || [];
+      state.updatedAt = data.updated_at || '';
+      if (rollLocal(state.tasks)) {
+        localStorage.setItem(LS_KEY, JSON.stringify({ updated_at: state.updatedAt, tasks: state.tasks }));
+      }
+    } else {
+      // 通过本地服务打开：数据落盘 JSON
+      const res = await fetch(API);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '读取失败');
+      state.tasks = json.data.tasks || [];
+      state.updatedAt = json.data.updated_at || '';
+    }
+    setUpdatedAt();
+    render();
+  } catch (e) {
+    $('updatedAt').textContent = '加载失败：' + e.message;
+    toast('加载失败：' + e.message);
+  }
+}
+
+async function save() {
+  if (IS_FILE) {
+    state.updatedAt = new Date().toISOString().slice(0, 19);
+    localStorage.setItem(LS_KEY, JSON.stringify({ updated_at: state.updatedAt, tasks: state.tasks }));
+  } else {
+    const res = await fetch(API, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ tasks: state.tasks })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || '保存失败');
+    state.updatedAt = json.updated_at;
+    if (json.tasks) state.tasks = json.tasks;
+  }
+  setUpdatedAt();
+  toast(IS_FILE ? '已保存到浏览器' : '已保存到本地文件');
+}
+
+function visibleTasks() {
+  const q = $('search').value.trim().toLowerCase();
+  const fp = $('filterPriority').value;
+  const fs = $('filterStatus').value;
+  const fr = $('filterRecurring').value;
+  let list = state.tasks.filter(t => {
+    if (fp && t.priority !== fp) return false;
+    if (fs && statusOf(t) !== fs) return false;
+    const isRec = t.recurrence && t.recurrence !== 'none';
+    if (fr === 'recurring' && !isRec) return false;
+    if (fr === 'once' && isRec) return false;
+    if (q && !(`${t.name||''} ${t.deliverable||''} ${t.note||''}`.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const rank = {P0:0, P1:1, P2:2};
+  const sort = $('sortBy').value;
+  const isRec = (t) => t.recurrence && t.recurrence !== 'none';
+  list.sort((a,b) => {
+    // 周期任务永远排在一次性任务前面，其次才按所选排序规则
+    const ra = isRec(a) ? 0 : 1, rb = isRec(b) ? 0 : 1;
+    if (ra !== rb) return ra - rb;
+    if (sort === 'date') return String(a.start_date||'').localeCompare(String(b.start_date||''));
+    if (sort === 'progress') return (Number(b.progress)||0) - (Number(a.progress)||0);
+    return (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9) || String(a.start_date||'').localeCompare(String(b.start_date||''));
+  });
+  return list;
+}
+
+function render() {
+  const list = visibleTasks();
+  const p0 = state.tasks.filter(t => t.priority === 'P0').length;
+  const doing = state.tasks.filter(t => statusOf(t) === 'doing').length;
+  const done = state.tasks.filter(t => statusOf(t) === 'done').length;
+  const avg = state.tasks.length ? Math.round(state.tasks.reduce((s,t)=>s+(Number(t.progress)||0),0)/state.tasks.length) : 0;
+  const recCount = state.tasks.filter(t => t.recurrence && t.recurrence !== 'none').length;
+
+  $('stats').innerHTML = `
+    <div class="stat"><div class="stat-label">📌 任务总数</div><div class="stat-value">${state.tasks.length}</div></div>
+    <div class="stat"><div class="stat-label">🔴 P0 紧急</div><div class="stat-value red">${p0}</div></div>
+    <div class="stat"><div class="stat-label">🔁 周期任务</div><div class="stat-value" style="color:#7c3aed">${recCount}</div></div>
+    <div class="stat"><div class="stat-label">⏳ 进行中 / 已完成</div><div class="stat-value blue">${doing} <span style="font-size:16px;color:var(--muted)">/ ${done}</span></div></div>
+    <div class="stat"><div class="stat-label">📈 平均完成度</div><div class="stat-value green">${avg}%</div><div class="stat-bar"><div style="width:${avg}%"></div></div></div>
+  `;
+  $('miniStats').innerHTML = `📌 <b>${state.tasks.length}</b> 项任务　·　🔴 <b>${p0}</b> 紧急　·　🔁 <b>${recCount}</b> 周期　·　⏳ <b>${doing}</b> 进行中 / <b>${done}</b> 已完成　·　📈 平均 <b>${avg}%</b>`;
+
+  const today = todayStr();
+  $('tbody').innerHTML = list.map(t => {
+    const p = Number(t.progress) || 0;
+    const dateCls = t.start_date === today ? 'today' : '';
+    return `<tr data-id="${esc(t.id)}">
+      <td class="check"><input type="checkbox" class="row-check" data-id="${esc(t.id)}" ${state.selected.has(t.id)?'checked':''}></td>
+      <td class="name">${esc(t.name)}${t.recurrence && t.recurrence !== 'none' ? `<div><span class="rec-tag">🔁 ${esc(REC_LABEL[t.recurrence]||t.recurrence)}</span><span class="period-tag">${esc(t.period||'')}</span></div>` : ''}${t.note?`<div class="note">${esc(t.note)}</div>`:''}</td>
+      <td><span class="badge ${esc(t.priority||'P2')}">${t.priority==='P0'?'🔴':t.priority==='P1'?'🟠':'🟡'} ${esc(t.priority||'P2')}</span><span class="badge-dot ${esc(t.priority||'P2')}" title="${esc(t.priority||'P2')}"></span></td>
+      <td class="date ${dateCls}">${esc(t.start_date||'—')}</td>
+      <td><div class="prog"><div class="track"><div class="fill" style="width:${p}%;background:${progColor(p)}"></div></div><span class="pct">${p}%</span></div></td>
+      <td class="deliverable" title="${esc(t.deliverable||'')}">${esc(t.deliverable||'—')}</td>
+      <td><div class="ops"><button data-action="edit" data-id="${esc(t.id)}">✏️ 编辑</button><button class="danger" data-action="del" data-id="${esc(t.id)}">删除</button></div></td>
+    </tr>`;
+  }).join('');
+
+  $('empty').style.display = list.length ? 'none' : 'block';
+  const visibleIds = new Set(list.map(t => t.id));
+  $('selectAll').checked = list.length > 0 && list.every(t => state.selected.has(t.id));
+  // 清除已不可见任务的勾选
+  for (const id of [...state.selected]) if (!visibleIds.has(id)) state.selected.delete(id);
+}
+
+function renderHistory(task) {
+  const box = $('historyBox');
+  const hist = task?.history || [];
+  if (!task || !task.recurrence || task.recurrence === 'none' || !hist.length) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  box.style.display = 'block';
+  const rows = hist.slice(-5).reverse().map(h => {
+    const p = Number(h.progress) || 0;
+    return `<div class="hist-row"><span>${esc(h.period)}</span><span>${p >= 100 ? '✅ 已完成' : `上期 ${p}%`} · ${esc((h.rolled_at||'').slice(0,10))} 归档</span></div>`;
+  }).join('');
+  box.innerHTML = `<div class="hist-title">🕘 历史周期（最近 ${Math.min(5, hist.length)} 期）</div>${rows}`;
+}
+
+function openModal(task) {
+  state.editingId = task ? task.id : null;
+  $('modalTitle').textContent = task ? '编辑任务' : '新增任务';
+  $('fName').value = task?.name || '';
+  $('fPriority').value = task?.priority || 'P1';
+  $('fRecurrence').value = task?.recurrence || 'none';
+  $('fDate').value = task?.start_date || todayStr();
+  const p = Number(task?.progress) || 0;
+  $('fProgress').value = p;
+  $('progressLabel').textContent = p;
+  $('fDeliverable').value = task?.deliverable || '';
+  $('fNote').value = task?.note || '';
+  renderHistory(task);
+  $('modal').classList.add('show');
+  $('fName').focus();
+}
+
+function closeModal() { $('modal').classList.remove('show'); }
+
+async function saveTask() {
+  const name = $('fName').value.trim();
+  if (!name) { toast('任务名称不能为空'); $('fName').focus(); return; }
+  const prev = state.tasks.find(t => t.id === state.editingId);
+  const recurrence = $('fRecurrence').value;
+  const item = {
+    id: state.editingId || `T-${Date.now().toString(36).toUpperCase()}`,
+    name,
+    priority: $('fPriority').value,
+    recurrence,
+    period: recurrence === 'none' ? '' : (prev?.period || ''),
+    history: prev?.history || [],
+    start_date: $('fDate').value,
+    progress: Number($('fProgress').value),
+    deliverable: $('fDeliverable').value.trim(),
+    note: $('fNote').value.trim()
+  };
+  if (state.editingId) {
+    const i = state.tasks.findIndex(t => t.id === state.editingId);
+    if (i >= 0) state.tasks[i] = item;
+  } else {
+    state.tasks.push(item);
+  }
+  try { await save(); render(); closeModal(); }
+  catch (e) { toast('保存失败：' + e.message); }
+}
+
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function exportCSV(rows, filename) {
+  if (!rows.length) { toast('没有可导出的任务，请先勾选'); return; }
+  const header = ['任务名称','优先级','开始日期','完成进度','交付物','备注','重复周期','当前周期'];
+  const lines = [header, ...rows.map(t => [
+    t.name, t.priority, t.start_date, `${Number(t.progress)||0}%`, t.deliverable, t.note,
+    t.recurrence && t.recurrence !== 'none' ? (REC_LABEL[t.recurrence]||t.recurrence) : '一次性', t.period||''
+  ])].map(r => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF' + lines], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`已导出 ${rows.length} 条任务`);
+}
+
+// 视图切换：默认简洁，偏好记到 localStorage
+function applyView(compact) {
+  document.body.classList.toggle('compact', compact);
+  $('btnView').textContent = compact ? '☀️ 简洁视图' : '📋 详细视图';
+  $('btnView').title = compact ? '当前简洁视图，点击切换详细' : '当前详细视图，点击切换简洁';
+  localStorage.setItem('tb-view', compact ? 'compact' : 'full');
+}
+applyView(localStorage.getItem('tb-view') !== 'full');
+$('btnView').onclick = () => applyView(!document.body.classList.contains('compact'));
+
+// 事件绑定
+$('btnAdd').onclick = () => openModal(null);
+$('btnCancel').onclick = closeModal;
+$('btnSaveTask').onclick = saveTask;
+$('fProgress').oninput = (e) => { $('progressLabel').textContent = e.target.value; };
+$('modal').onclick = (e) => { if (e.target === $('modal')) closeModal(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+['search','filterPriority','filterStatus','filterRecurring','sortBy'].forEach(id => $(id).addEventListener('input', render));
+
+$('selectAll').onchange = (e) => {
+  const list = visibleTasks();
+  list.forEach(t => e.target.checked ? state.selected.add(t.id) : state.selected.delete(t.id));
+  render();
+};
+
+$('tbody').addEventListener('change', (e) => {
+  if (!e.target.classList.contains('row-check')) return;
+  e.target.checked ? state.selected.add(e.target.dataset.id) : state.selected.delete(e.target.dataset.id);
+  render();
+});
+
+$('tbody').addEventListener('click', async (e) => {
+  if (e.target.closest('.check') || e.target.closest('.ops')) return;
+  const tr = e.target.closest('tr[data-id]');
+  if (!tr) return;
+  const task = state.tasks.find(t => t.id === tr.dataset.id);
+  if (task) openModal(task);
+});
+
+$('tbody').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  if (btn.dataset.action === 'edit') {
+    const task = state.tasks.find(t => t.id === id);
+    if (task) openModal(task);
+  } else if (btn.dataset.action === 'del') {
+    const task = state.tasks.find(t => t.id === id);
+    if (!task || !confirm(`确定删除任务「${task.name}」？`)) return;
+    state.tasks = state.tasks.filter(t => t.id !== id);
+    state.selected.delete(id);
+    try { await save(); render(); }
+    catch (err) { toast('删除失败：' + err.message); }
+  }
+});
+
+$('btnExport').onclick = () => exportCSV(
+  state.tasks.filter(t => state.selected.has(t.id)), `任务清单_选中_${todayStr()}.csv`
+);
+$('btnExportAll').onclick = () => exportCSV(visibleTasks(), `任务清单_全部_${todayStr()}.csv`);
+
+load();
+</script>
+</body>
+</html>
