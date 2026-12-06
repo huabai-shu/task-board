@@ -25,8 +25,8 @@ mkdir -p <skills-dir>
 cp -R task-board <skills-dir>/
 
 # Windows（PowerShell）
-New-Item -ItemType Directory -Force "$HOME<skills-dir>" | Out-Null
-Copy-Item -Recurse task-board "$HOME<skills-dir>\"
+New-Item -ItemType Directory -Force "<skills-dir>" | Out-Null
+Copy-Item -Recurse task-board "<skills-dir>\"
 ```
 
 不作为 skill 用也没问题——直接双击 `assets/index.html` 即可，此时数据存在浏览器本地存储里。
